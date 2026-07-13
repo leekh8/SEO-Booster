@@ -13,40 +13,37 @@ Most SEO tools analyze a page *after* it's published. The idea here is to shift 
 ## Stack
 
 **Implemented**
-- React 18 (Create React App / `react-scripts`)
+- React 18 + **Vite 5** (migrated from CRA/`react-scripts` on 2026-07-13) — Vitest for tests
 - `react-quill` — rich-text editor used as the writing surface
 - `styled-components` — global styles
 - **Unified SEO engine** in `client/src/utils/seoHelper.js` — `analyzeContent(html)` returns a weighted 0–100 score, per-check pass/fail with Korean hints, and extracted `{title, description, keywords}`. Unicode-aware tokenizer (handles Korean). Covered by unit tests (`seoHelper.test.js`)
 - `SEOAnalyzer` renders the engine result (score + checks + extracted tags); `KeywordHighlighter` highlights the **auto-extracted** keywords (no longer hardcoded)
 - `localStorage` autosave (drafts saved every 5s, restored on load)
 
-**Installed but not yet used / partially wired (planned)**
-- `redux` / `react-redux` — state management (no store wired up yet)
-- `react-router-dom` — routing (app currently renders a single page)
-- `react-helmet` — for injecting generated `<title>`/meta tags into the document head
-- `axios`, `dotenv` — point to a future backend/API (none exists yet)
-- `react-dnd`, `tui-editor` — alternative editor/UX experiments
+> Note: unused deps (`redux`, `react-redux`, `react-router-dom`, `react-helmet`, `axios`, `dotenv`, `react-dnd`, `tui-editor`, `web-vitals`) were removed in the CRA→Vite migration (they were never imported). Re-add them when a feature actually needs them.
 
 ## Structure
 
 ```
 SEO-Booster/
-└── client/                     # Create React App frontend (no backend yet)
-    ├── public/                 # index.html, favicon, logo
+└── client/                     # Vite frontend (no backend yet)
+    ├── index.html              # Vite entry (app root)
+    ├── vite.config.js          # Vite + Vitest config
+    ├── public/                 # favicon, logo (static assets)
     └── src/
-        ├── App.js              # app shell → HomePage
-        ├── index.js
+        ├── App.jsx             # app shell → HomePage
+        ├── index.jsx
         ├── pages/
-        │   └── HomePage.js     # Header + Editor + Footer
+        │   └── HomePage.jsx    # Header + Editor + Footer
         ├── components/
-        │   ├── Editor.js              # ReactQuill editor; calls the engine (useMemo) + autosave
-        │   ├── SEOAnalyzer.js         # presentational — renders engine result (score/checks/tags)
-        │   ├── KeywordHighlighter.js  # <mark> highlights auto-extracted keywords (regex-escaped)
-        │   ├── Header.js
-        │   └── Footer.js
+        │   ├── Editor.jsx             # ReactQuill editor; calls the engine (useMemo) + autosave
+        │   ├── SEOAnalyzer.jsx        # presentational — renders engine result (score/checks/tags)
+        │   ├── KeywordHighlighter.jsx # <mark> highlights auto-extracted keywords (regex-escaped)
+        │   ├── Header.jsx
+        │   └── Footer.jsx
         ├── utils/
-        │   ├── seoHelper.js       # unified analysis engine (score + checks + tag extraction)
-        │   └── seoHelper.test.js  # engine unit tests
+        │   ├── seoHelper.js       # unified analysis engine (score + checks + tag extraction) — pure JS
+        │   └── seoHelper.test.js  # engine unit tests (Vitest)
         └── styles/
             └── GlobalStyles.js
 ```
@@ -58,8 +55,9 @@ Note: the project root contains only the `client/` folder despite the name — t
 ```bash
 cd client
 npm install
-npm start        # dev server (CRA)
-npm run build    # production build
+npm run dev      # dev server → http://localhost:3000
+npm run build    # production build → build/
+npm test         # unit tests (Vitest)
 ```
 
 ## Roadmap
@@ -72,6 +70,12 @@ npm run build    # production build
 - [ ] Add a backend to fetch live signals — readability scoring, keyword volume, or URL-based crawling
 
 ## Changelog
+
+### 2026-07-13 — CRA → Vite 현대화
+- 빌드/개발 서버 `react-scripts` → **Vite 5**, 테스트 러너 → **Vitest** (엔진 테스트 10종 그대로 통과)
+- JSX 포함 파일 8개를 `.jsx`로 정리(Vite/Rollup JSX 파싱), `public/index.html` → 루트 `index.html`(`%PUBLIC_URL%` 제거·없는 파일 참조 정리)
+- **미사용 의존성 9개 제거**(redux, react-redux, react-router-dom, react-helmet, axios, dotenv, react-dnd, tui-editor, web-vitals) — 설치 경량화
+- 출력 경로 `build/` 유지(배포 호환), 검증: 빌드 성공 + dev 서버 라이브 렌더(점수·체크·추출 태그·키워드 하이라이트 정상)
 
 ### 2026-07-13 — 분석 엔진 통합·수리
 - 유령 출력 수정: `Editor`가 계산만 하고 렌더하지 않던 제목/설명/키워드 개선점을 `SEOAnalyzer`에 표시
