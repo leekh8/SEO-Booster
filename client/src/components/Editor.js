@@ -1,20 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import { generateSeoTags, analyzeSeoImprovements } from "../utils/seoHelper";
+import { analyzeContent } from "../utils/seoHelper";
 import KeywordHighlighter from "./KeywordHighlighter";
 import SEOAnalyzer from "./SEOAnalyzer";
 
 const MarkdownEditor = () => {
-  const [content, setContent] = useState("");
-  const [seoSuggestions, setSeoSuggestions] = useState([]);
-  const keywords = ["SEO", "React", "content"];
+  const [content, setContent] = useState(
+    () => localStorage.getItem("markdownContent") || ""
+  );
 
-  const handleChange = (value) => {
-    setContent(value);
-    const seoTags = generateSeoTags(value);
-    setSeoSuggestions(analyzeSeoImprovements(seoTags));
-  };
+  // 분석 엔진 1회 호출 → 점수·태그·키워드 모두 여기서 파생
+  const analysis = useMemo(() => analyzeContent(content), [content]);
 
   useEffect(() => {
     const saveContent = () => {
@@ -28,17 +25,17 @@ const MarkdownEditor = () => {
     <div>
       <ReactQuill
         value={content}
-        onChange={handleChange}
+        onChange={setContent}
         theme="snow"
         placeholder="Start writing your markdown..."
       />
       <div>
-        <h3>Markdown Preview:</h3>
-        <KeywordHighlighter content={content} keywords={keywords} />
+        <h3>키워드 하이라이트:</h3>
+        <KeywordHighlighter content={content} keywords={analysis.tags.keywords} />
       </div>
       <div>
-        <h3>SEO 개선점:</h3>
-        <SEOAnalyzer content={content} />
+        <h3>SEO 분석:</h3>
+        <SEOAnalyzer analysis={analysis} />
       </div>
     </div>
   );
