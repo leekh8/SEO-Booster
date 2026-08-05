@@ -19,6 +19,19 @@ export const stripHtml = (html) => {
     .trim();
 };
 
+// HTML에서 H1~H6 태그를 순서대로 추출 → [{level, text}]
+export const extractHeadings = (html) => {
+  if (!html) return [];
+  const result = [];
+  const regex = /<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi;
+  let m;
+  while ((m = regex.exec(html)) !== null) {
+    const text = m[2].replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim();
+    if (text) result.push({ level: parseInt(m[1]), text });
+  }
+  return result;
+};
+
 // 흔한 불용어(영어) — 키워드 후보에서 제외
 const STOPWORDS = new Set([
   "the", "and", "for", "are", "but", "not", "you", "your", "with", "this",
@@ -58,7 +71,7 @@ export const extractKeywords = (text, limit = 5) => {
     .slice(0, limit);
 };
 
-// 통합 분석: 점수(0~100) + 항목별 체크 + 추출 태그 + 통계
+// 통합 분석: 점수(0~100) + 항목별 체크 + 추출 태그 + 통계 + 제목 구조
 export const analyzeContent = (html) => {
   const text = stripHtml(html);
   const words = text ? text.split(/\s+/).filter(Boolean) : [];
@@ -76,6 +89,7 @@ export const analyzeContent = (html) => {
   const title = rawTitle.slice(0, 60);
   const description = rawDescription.slice(0, 160);
   const keywords = extractKeywords(text);
+  const headings = extractHeadings(html);
 
   const checks = [
     {
@@ -117,7 +131,6 @@ export const analyzeContent = (html) => {
           : `제목이 60자를 넘습니다(${rawTitle.length}자). 검색결과에서 잘리니 줄이세요.`,
     },
     {
-      // 메타 설명은 앞 160자를 자동으로 잘라 쓰므로 상한이 아닌 "재료 충분(50+)"만 본다.
       id: "description",
       label: "설명 분량 (50자+)",
       weight: 15,
@@ -137,10 +150,11 @@ export const analyzeContent = (html) => {
   const suggestions = checks.filter((c) => !c.passed).map((c) => c.hint);
 
   return {
-    score, // 0~100 (가중치 합 = 100)
+    score,
     checks,
     suggestions,
     tags: { title, description, keywords },
     stats: { wordCount, sentenceCount, uniqueCount },
+    headings,
   };
 };
