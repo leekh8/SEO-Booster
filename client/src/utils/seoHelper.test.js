@@ -3,6 +3,8 @@ import {
   extractTitle,
   extractDescription,
   extractKeywords,
+  extractHeadings,
+  calculateKeywordDensity,
   analyzeContent,
 } from "./seoHelper";
 
@@ -36,6 +38,46 @@ describe("extractTitle / extractDescription", () => {
   });
   test("제목은 60자로 제한", () => {
     expect(extractTitle("a".repeat(80)).length).toBe(60);
+  });
+});
+
+describe("extractHeadings", () => {
+  test("H1~H6 태그를 순서대로 추출한다", () => {
+    const html = "<h1>제목</h1><h2>소제목</h2><h3>하위 항목</h3>";
+    const r = extractHeadings(html);
+    expect(r).toHaveLength(3);
+    expect(r[0]).toEqual({ level: 1, text: "제목" });
+    expect(r[1]).toEqual({ level: 2, text: "소제목" });
+    expect(r[2]).toEqual({ level: 3, text: "하위 항목" });
+  });
+  test("빈 입력은 빈 배열", () => {
+    expect(extractHeadings("")).toEqual([]);
+    expect(extractHeadings(null)).toEqual([]);
+  });
+  test("태그 안 인라인 HTML을 제거한다", () => {
+    const html = "<h1><strong>굵은 제목</strong></h1><h2><em>기울임</em> 소제목</h2>";
+    const r = extractHeadings(html);
+    expect(r[0].text).toBe("굵은 제목");
+    expect(r[1].text).toBe("기울임 소제목");
+  });
+});
+
+describe("calculateKeywordDensity", () => {
+  test("키워드 출현 횟수와 밀도를 반환한다", () => {
+    const text = "react react react seo seo content";
+    const result = calculateKeywordDensity(text, ["react", "seo"]);
+    expect(result["react"].count).toBe(3);
+    expect(result["react"].density).toBeCloseTo((3 / 6) * 100, 1);
+    expect(result["seo"].count).toBe(2);
+  });
+  test("빈 입력은 빈 객체", () => {
+    expect(calculateKeywordDensity("", ["react"])).toEqual({});
+    expect(calculateKeywordDensity("text", [])).toEqual({});
+  });
+  test("대소문자 무시(소문자화 후 계산)", () => {
+    const text = "React react REACT";
+    const result = calculateKeywordDensity(text, ["react"]);
+    expect(result["react"].count).toBe(3);
   });
 });
 
