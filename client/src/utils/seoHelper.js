@@ -71,6 +71,21 @@ export const extractKeywords = (text, limit = 5) => {
     .slice(0, limit);
 };
 
+// 키워드 밀도: 각 키워드의 출현 횟수·밀도(%) 반환
+// 0.5~3%: 적정 / 3~5%: 과밀화 주의 / 5%+: 과밀화 경고
+export const calculateKeywordDensity = (text, keywords) => {
+  if (!text || !keywords.length) return {};
+  const words = tokenize(text);
+  const total = words.length;
+  if (!total) return {};
+  const result = {};
+  keywords.forEach((kw) => {
+    const count = words.filter((w) => w === kw).length;
+    result[kw] = { count, density: (count / total) * 100 };
+  });
+  return result;
+};
+
 // 통합 분석: 점수(0~100) + 항목별 체크 + 추출 태그 + 통계 + 제목 구조
 export const analyzeContent = (html) => {
   const text = stripHtml(html);
@@ -90,6 +105,7 @@ export const analyzeContent = (html) => {
   const description = rawDescription.slice(0, 160);
   const keywords = extractKeywords(text);
   const headings = extractHeadings(html);
+  const keywordDensity = calculateKeywordDensity(text, keywords);
 
   const checks = [
     {
@@ -156,5 +172,6 @@ export const analyzeContent = (html) => {
     tags: { title, description, keywords },
     stats: { wordCount, sentenceCount, uniqueCount },
     headings,
+    keywordDensity,
   };
 };
