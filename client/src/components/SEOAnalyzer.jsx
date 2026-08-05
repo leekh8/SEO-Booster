@@ -111,9 +111,41 @@ const GROUPS = [
   { label: "메타 정보", ids: ["title", "description", "keywords"] },
 ];
 
+const getDensityColor = (density) => {
+  if (density >= 0.5 && density <= 3) return "#22c55e";
+  if ((density >= 0.1 && density < 0.5) || (density > 3 && density <= 5)) return "#eab308";
+  return "#ef4444";
+};
+
+const KeywordDensityRow = ({ keyword, count, density }) => {
+  const color = getDensityColor(density);
+  const barWidth = Math.min(density * 20, 100); // 5%를 100%로 정규화
+  return (
+    <div style={{ marginBottom: "0.5rem" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "2px" }}>
+        <span style={{ color: "#374151", fontWeight: "500" }}>{keyword}</span>
+        <span style={{ color, fontFamily: "monospace", fontSize: "0.75rem" }}>
+          {count}회 · {density.toFixed(2)}%
+        </span>
+      </div>
+      <div style={{ background: "#f3f4f6", borderRadius: "2px", height: "4px" }}>
+        <div
+          style={{
+            width: `${barWidth}%`,
+            height: "100%",
+            background: color,
+            borderRadius: "2px",
+            transition: "width 0.3s ease",
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
 const SEOAnalyzer = ({ analysis }) => {
   if (!analysis) return null;
-  const { score, checks, tags, headings, stats } = analysis;
+  const { score, checks, tags, headings, stats, keywordDensity } = analysis;
 
   return (
     <div style={{ fontFamily: "sans-serif", fontSize: "0.85rem" }}>
@@ -137,6 +169,15 @@ const SEOAnalyzer = ({ analysis }) => {
         <SectionTitle>제목 구조 (H1~H6)</SectionTitle>
         <HeadingTree headings={headings} />
       </div>
+
+      {keywordDensity && Object.keys(keywordDensity).length > 0 && (
+        <div style={{ marginBottom: "1.1rem" }}>
+          <SectionTitle>키워드 밀도 (0.5~3% 적정)</SectionTitle>
+          {Object.entries(keywordDensity).map(([kw, { count, density }]) => (
+            <KeywordDensityRow key={kw} keyword={kw} count={count} density={density} />
+          ))}
+        </div>
+      )}
 
       <div>
         <SectionTitle>추출된 메타 태그</SectionTitle>
