@@ -10,31 +10,75 @@ const MarkdownEditor = () => {
     () => localStorage.getItem("markdownContent") || ""
   );
 
-  // 분석 엔진 1회 호출 → 점수·태그·키워드 모두 여기서 파생
   const analysis = useMemo(() => analyzeContent(content), [content]);
 
   useEffect(() => {
-    const saveContent = () => {
+    const interval = setInterval(() => {
       localStorage.setItem("markdownContent", content);
-    };
-    const interval = setInterval(saveContent, 5000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [content]);
 
   return (
-    <div>
-      <ReactQuill
-        value={content}
-        onChange={setContent}
-        theme="snow"
-        placeholder="Start writing your markdown..."
-      />
-      <div>
-        <h3>키워드 하이라이트:</h3>
-        <KeywordHighlighter content={content} keywords={analysis.tags.keywords} />
+    <div
+      style={{
+        display: "flex",
+        gap: "1.25rem",
+        alignItems: "flex-start",
+        flexWrap: "wrap",
+      }}
+    >
+      {/* 에디터 패널 */}
+      <div style={{ flex: "1 1 55%", minWidth: "280px" }}>
+        <ReactQuill
+          value={content}
+          onChange={setContent}
+          theme="snow"
+          placeholder="글을 작성하세요..."
+        />
+        {analysis.tags.keywords.length > 0 && (
+          <div style={{ marginTop: "1rem" }}>
+            <p
+              style={{
+                fontSize: "0.8rem",
+                color: "#9ca3af",
+                marginBottom: "0.25rem",
+              }}
+            >
+              키워드 하이라이트
+            </p>
+            <div
+              style={{
+                border: "1px solid #e5e7eb",
+                borderRadius: "4px",
+                padding: "0.75rem",
+                fontSize: "0.9rem",
+                lineHeight: "1.6",
+                maxHeight: "120px",
+                overflowY: "auto",
+              }}
+            >
+              <KeywordHighlighter
+                content={content}
+                keywords={analysis.tags.keywords}
+              />
+            </div>
+          </div>
+        )}
       </div>
-      <div>
-        <h3>SEO 분석:</h3>
+
+      {/* SEO 분석 패널 */}
+      <div
+        style={{
+          flex: "1 1 35%",
+          minWidth: "240px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "8px",
+          padding: "1rem",
+          position: "sticky",
+          top: "1rem",
+        }}
+      >
         <SEOAnalyzer analysis={analysis} />
       </div>
     </div>
