@@ -1,16 +1,10 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f0f4f8; /* 밝은 회색 배경 컬러 */
-  color: #333333; /* 기본 글자 색상 */
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
-  color: #0077b6; /* Primary Color 적용 */
+/*
+ * 최소 부트스트랩만 둔다.
+ * 색·타이포·간격 토큰은 전부 src/styles/GlobalStyles.js가 소유한다.
+ * 여기에 색을 다시 쓰면 토큰과 어긋나므로 쓰지 않는다.
+ */
+html,
+body,
+#root {
+  height: 100%;
 }

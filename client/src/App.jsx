@@ -1,15 +1,8 @@
 import React from "react";
 import HomePage from "./pages/HomePage";
-import "./App.css";
 
 function App() {
-  return (
-    <div className="App">
-      <main>
-        <HomePage />
-      </main>
-    </div>
-  );
+  return <HomePage />;
 }
 
 export default App;

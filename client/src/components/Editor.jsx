@@ -1,9 +1,71 @@
 import React, { useState, useEffect, useMemo } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
+import styled from "styled-components";
 import { analyzeContent } from "../utils/seoHelper";
 import KeywordHighlighter from "./KeywordHighlighter";
 import SEOAnalyzer from "./SEOAnalyzer";
+
+/* 넓은 화면에서는 글과 점수를 나란히, 좁은 화면에서는 글이 먼저 온다. */
+const Layout = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const EditorPane = styled.div`
+  min-width: 0;
+`;
+
+const AnalysisPane = styled.aside`
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: var(--sp-4);
+  position: sticky;
+  top: var(--sp-4);
+
+  @media (max-width: 900px) {
+    position: static;
+  }
+`;
+
+const HighlightBlock = styled.section`
+  margin-top: var(--sp-4);
+`;
+
+const HighlightLabel = styled.h2`
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: var(--sp-1);
+`;
+
+const HighlightBody = styled.div`
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--sp-3);
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  max-height: 140px;
+  overflow-y: auto;
+
+  mark {
+    background: var(--accent-weak);
+    color: var(--accent);
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+`;
 
 const MarkdownEditor = () => {
   const [content, setContent] = useState(
@@ -20,68 +82,31 @@ const MarkdownEditor = () => {
   }, [content]);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        gap: "1.25rem",
-        alignItems: "flex-start",
-        flexWrap: "wrap",
-      }}
-    >
-      {/* 에디터 패널 */}
-      <div style={{ flex: "1 1 55%", minWidth: "280px" }}>
+    <Layout>
+      <EditorPane>
         <ReactQuill
           value={content}
           onChange={setContent}
           theme="snow"
-          placeholder="글을 작성하세요..."
+          placeholder="글을 작성하세요. 옆에서 점수가 바로 따라옵니다."
         />
         {analysis.tags.keywords.length > 0 && (
-          <div style={{ marginTop: "1rem" }}>
-            <p
-              style={{
-                fontSize: "0.8rem",
-                color: "#9ca3af",
-                marginBottom: "0.25rem",
-              }}
-            >
-              키워드 하이라이트
-            </p>
-            <div
-              style={{
-                border: "1px solid #e5e7eb",
-                borderRadius: "4px",
-                padding: "0.75rem",
-                fontSize: "0.9rem",
-                lineHeight: "1.6",
-                maxHeight: "120px",
-                overflowY: "auto",
-              }}
-            >
+          <HighlightBlock>
+            <HighlightLabel>키워드 하이라이트</HighlightLabel>
+            <HighlightBody>
               <KeywordHighlighter
                 content={content}
                 keywords={analysis.tags.keywords}
               />
-            </div>
-          </div>
+            </HighlightBody>
+          </HighlightBlock>
         )}
-      </div>
+      </EditorPane>
 
-      {/* SEO 분석 패널 */}
-      <div
-        style={{
-          flex: "1 1 35%",
-          minWidth: "240px",
-          border: "1px solid #e5e7eb",
-          borderRadius: "8px",
-          padding: "1rem",
-          position: "sticky",
-          top: "1rem",
-        }}
-      >
+      <AnalysisPane aria-live="polite">
         <SEOAnalyzer analysis={analysis} />
-      </div>
-    </div>
+      </AnalysisPane>
+    </Layout>
   );
 };
 
