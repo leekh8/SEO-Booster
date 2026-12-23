@@ -15,7 +15,7 @@ const Bar = styled.footer`
 
 const Footer = () => (
   <Bar>
-    <span>작성 중인 글은 5초마다 이 브라우저에 자동 저장됩니다.</span>
+    <span>작성 중인 글은 이 브라우저에 자동 저장됩니다(입력이 1초 멈추거나 탭을 닫을 때).</span>
     <a
       href="https://github.com/leekh8/SEO-Booster"
       target="_blank"
