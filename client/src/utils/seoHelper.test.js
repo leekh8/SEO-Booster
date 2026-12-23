@@ -12,6 +12,12 @@ describe("stripHtml", () => {
   test("태그와 엔티티를 제거하고 공백을 정규화한다", () => {
     expect(stripHtml("<p>hello&nbsp;<b>world</b></p>")).toBe("hello world");
   });
+  test("인라인 태그는 단어를 나누지 않는다", () => {
+    expect(stripHtml("<p>검<strong>색엔진</strong> 최적화</p>")).toBe("검색엔진 최적화");
+  });
+  test("엔티티를 한 번만 푼다", () => {
+    expect(stripHtml("<p>&amp;lt;div&amp;gt;</p>")).toBe("&lt;div&gt;");
+  });
   test("빈 입력은 빈 문자열", () => {
     expect(stripHtml("")).toBe("");
     expect(stripHtml(null)).toBe("");

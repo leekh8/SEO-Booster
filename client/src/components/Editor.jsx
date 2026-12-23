@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import styled from "styled-components";
@@ -36,6 +36,12 @@ const AnalysisPane = styled.aside`
   }
 `;
 
+const SaveWarning = styled.p`
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--poor);
+`;
+
 const HighlightBlock = styled.section`
   margin-top: var(--sp-4);
 `;
@@ -58,6 +64,7 @@ const HighlightBody = styled.div`
   line-height: 1.7;
   max-height: 140px;
   overflow-y: auto;
+  white-space: pre-wrap; /* 문단 줄바꿈 유지 */
 
   mark {
     background: var(--accent-weak);
@@ -67,29 +74,84 @@ const HighlightBody = styled.div`
   }
 `;
 
+const DRAFT_KEY = "markdownContent";
+
+// 사생활 보호 모드나 저장 공간 초과에서는 localStorage 가 예외를 던진다. 편집은 계속되게 한다.
+const loadDraft = () => {
+  try {
+    return localStorage.getItem(DRAFT_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+
+// 성공하면 true. 사생활 보호 모드, 저장 공간 초과에서는 false.
+const saveDraft = (value) => {
+  try {
+    localStorage.setItem(DRAFT_KEY, value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const MarkdownEditor = () => {
-  const [content, setContent] = useState(
-    () => localStorage.getItem("markdownContent") || ""
-  );
+  const [content, setContent] = useState(loadDraft);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const analysis = useMemo(() => analyzeContent(content), [content]);
 
+  // 입력이 1초 멈추면 저장하고, 탭을 닫거나 숨길 때도 바로 저장한다.
+  // 예전에는 5초 interval 을 키 입력마다 다시 걸어서, 쉬지 않고 쓰는 동안에는 한 번도 저장되지 않았다.
+  // 사용자가 이 탭에서 고친 내용만 저장한다(dirty). 그래야 손대지 않은 다른 탭이 닫히면서
+  // 최신 초안을 옛 내용으로 덮어쓰거나, 읽기에 실패한 빈 화면이 기존 초안을 지우지 않는다.
+  const latest = useRef(content);
+  latest.current = content;
+  const dirty = useRef(false);
+
+  const handleChange = (value, _delta, source) => {
+    if (source === "user") dirty.current = true;
+    setContent(value);
+  };
+
+  const flush = useRef(() => {});
+  flush.current = () => {
+    if (!dirty.current) return;
+    const ok = saveDraft(latest.current);
+    if (ok) dirty.current = false;
+    setSaveFailed(!ok);
+  };
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      localStorage.setItem("markdownContent", content);
-    }, 5000);
-    return () => clearInterval(interval);
+    const timer = setTimeout(() => flush.current(), 1000);
+    return () => clearTimeout(timer);
   }, [content]);
+
+  useEffect(() => {
+    const onHide = () => flush.current();
+    const onVisibility = () => document.visibilityState === "hidden" && onHide();
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   return (
     <Layout>
       <EditorPane>
         <ReactQuill
           value={content}
-          onChange={setContent}
+          onChange={handleChange}
           theme="snow"
           placeholder="글을 작성하세요. 옆에서 점수가 바로 따라옵니다."
         />
+        {saveFailed && (
+          <SaveWarning role="alert">
+            이 브라우저에 저장하지 못했습니다(저장 공간 부족 또는 사생활 보호 모드). 내용을 따로 복사해 두세요.
+          </SaveWarning>
+        )}
         {analysis.tags.keywords.length > 0 && (
           <HighlightBlock>
             <HighlightLabel>키워드 하이라이트</HighlightLabel>
