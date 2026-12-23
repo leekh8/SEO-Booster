@@ -8,11 +8,16 @@ export const stripHtml = (html) => {
   return html
     .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)\s*>/gi, "\n") // 블록 종료 → 줄바꿈
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, " ") // 나머지 태그 → 공백
+    .replace(/<\/(td|th)\s*>/gi, " ") // 표 칸 경계 → 공백
+    // 나머지(인라인) 태그는 공백 없이 지운다. 공백으로 바꾸면 검<strong>색엔진</strong> 이 두 단어가 됐다.
+    .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
+    // &amp; 는 마지막에 푼다. 먼저 풀면 &amp;lt; 가 &lt; 를 거쳐 < 로 두 번 풀렸다.
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, "&")
     .replace(/[ \t\f\v]+/g, " ") // 가로 공백만 축약 (줄바꿈 보존)
     .replace(/\n[ \t]*\n+/g, "\n") // 빈 줄 축약
     .replace(/[ \t]*\n[ \t]*/g, "\n") // 줄 경계 공백 정리
